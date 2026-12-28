@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+/* Same colours as the website */
+@theme {
+  --color-navy-950: #031f27;
+  --color-navy-900: #052f3a;
+  --color-navy-600: #0b5566;
+  --color-fire: #b8232b;
+  --color-mint: #a9d4d0;
+  --color-paper: #f8faf9;
+  --color-sand: #ebf2f1;
+  --color-line: #d5e3e2;
+  --color-ink: #0e1f24;
+  --color-muted: #4f6468;
+  --font-sans: Inter, "Noto Sans Tamil", "Nirmala UI", system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-paper text-ink antialiased;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-fire);
+    outline-offset: 2px;
+  }
+}
