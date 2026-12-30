@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { api } from "../api";
 import { useAdmin } from "../hooks";
+import { shrinkImage } from "../shrinkImage";
 import { Button } from "./ui";
 
 /** Uploaded images come from this server; the design's own images live on the website. */
@@ -18,7 +19,7 @@ export default function ImageField({ value, onChange, inputId }) {
     setBusy(true);
     setError(null);
     try {
-      onChange((await api("/images", { method: "POST", body: file })).url);
+      onChange((await api("/images", { method: "POST", body: await shrinkImage(file) })).url);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -44,7 +45,7 @@ export default function ImageField({ value, onChange, inputId }) {
             Remove
           </Button>
         )}
-        <p className="w-full text-xs text-muted">JPG, PNG or WebP, 5 MB at most</p>
+        <p className="w-full text-xs text-muted">JPG, PNG or WebP. Big photos are made smaller by themselves.</p>
         {error && <p className="w-full text-sm text-fire">{error}</p>}
       </div>
     </div>
