@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { api } from "../api";
-import { Button, Card, ErrorNote, Loading, PageHeader } from "../components/ui";
+import { Button, ErrorNote, Empty, Loading, PageHeader, Pill } from "../components/ui";
+import { formatDate } from "../formatDate";
 import { useAdmin, useApi } from "../hooks";
 
 const FILTERS = [
@@ -10,13 +12,14 @@ const FILTERS = [
   { id: "done", label: "Done" },
 ];
 
-const formatDate = (iso) => new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" });
-
 export default function PrayersPage() {
   const { notify, setNewCount } = useAdmin();
-  const [status, setStatus] = useState("");
+  const [query, setQuery] = useSearchParams(); // the dashboard links to one status
+  const status = FILTERS.some((f) => f.id === query.get("status")) ? query.get("status") : "";
   const [page, setPage] = useState(1);
   const { data, error, reload } = useApi(`/prayers?status=${status}&page=${page}`);
+
+  useEffect(() => setPage(1), [status]);
 
   useEffect(() => {
     if (!data) return;
@@ -35,50 +38,55 @@ export default function PrayersPage() {
 
   return (
     <>
-      <PageHeader title="Prayer requests" help="Sent from the website. Only admins can see these.">
-        <div className="flex gap-1 rounded-xl bg-sand p-1">
-          {FILTERS.map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              aria-pressed={status === f.id}
-              onClick={() => {
-                setStatus(f.id);
-                setPage(1);
-              }}
-              className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${status === f.id ? "bg-white text-navy-900 shadow-sm" : "text-muted"}`}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-      </PageHeader>
+      <PageHeader title="Prayer requests" help="Sent from the website. Only admins can see these." />
+      <div className="mb-5 flex flex-wrap gap-2">
+        {FILTERS.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            aria-pressed={status === f.id}
+            onClick={() => setQuery(f.id ? { status: f.id } : {})}
+            className={`min-h-10 rounded-full px-5 text-sm font-medium ${status === f.id ? "bg-brand text-white" : "bg-white text-muted hover:text-brand"}`}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
 
-      {error && <ErrorNote error={error} />}
+      {error && (
+        <div className="py-6">
+          <ErrorNote error={error} />
+        </div>
+      )}
       {!data && !error && <Loading />}
-      {data?.items.length === 0 && <Card className="p-10 text-center text-muted">No prayer requests here.</Card>}
+      {data?.items.length === 0 && (
+        <Empty>{status ? "No requests with this status." : "No prayer requests yet. They appear here when somebody fills in the form on the website."}</Empty>
+      )}
       <div className="flex flex-col gap-4">
         {data?.items.map((prayer) => (
-          <Card key={prayer._id} className={`p-5 ${prayer.status === "new" ? "border-l-4 border-l-fire" : ""}`}>
-            <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-              <b className="text-lg wrap-anywhere text-navy-900">{prayer.name}</b>
+          <article key={prayer._id} className="card p-5 sm:p-6">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <h2 className="text-lg font-semibold wrap-anywhere">
+                {prayer.name}
+              </h2>
+              {prayer.status === "new" && <Pill tone="solid">New</Pill>}
               {prayer.phone && (
-                <a href={`tel:${prayer.phone.replace(/[^\d+]/g, "")}`} className="font-semibold text-navy-600 underline">
+                <a href={`tel:${prayer.phone.replace(/[^\d+]/g, "")}`} className="font-medium text-brand underline underline-offset-4">
                   {prayer.phone}
                 </a>
               )}
-              {prayer.private && <span className="rounded-md bg-fire/10 px-2 py-0.5 text-xs font-bold text-fire">ரகசியம் · Private</span>}
-              <span className="ml-auto text-sm text-muted">{formatDate(prayer.createdAt)}</span>
+              {prayer.private && <Pill>Private, do not share</Pill>}
+              <span className="text-sm text-muted sm:ml-auto">{formatDate(prayer.createdAt)}</span>
             </div>
-            <p className="mt-1 text-sm font-semibold text-fire">{prayer.need}</p>
-            <p className="mt-2 leading-relaxed wrap-anywhere whitespace-pre-wrap">{prayer.request}</p>
-            <div className="mt-4 flex flex-wrap items-center gap-3">
-              <label className="text-sm text-muted">
+            {prayer.need && <p className="mt-1 text-muted">For: {prayer.need}</p>}
+            <p className="mt-2 max-w-[70ch] leading-relaxed wrap-anywhere whitespace-pre-wrap">{prayer.request}</p>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <label className="text-muted">
                 Status{" "}
                 <select
                   value={prayer.status}
                   onChange={(e) => act(`/prayers/${prayer._id}`, { method: "PATCH", body: { status: e.target.value } })}
-                  className="ml-1 rounded-lg border border-line bg-paper px-2.5 py-1.5 font-semibold text-ink"
+                  className="ml-1 min-h-10 rounded-full border border-box bg-white px-3 text-ink"
                 >
                   {FILTERS.slice(1).map((f) => (
                     <option key={f.id} value={f.id}>
@@ -94,15 +102,15 @@ export default function PrayersPage() {
                 Delete
               </Button>
             </div>
-          </Card>
+          </article>
         ))}
       </div>
       {data?.pages > 1 && (
-        <div className="mt-6 flex items-center justify-center gap-4">
+        <div className="flex items-center gap-4 pt-6">
           <Button variant="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>
             Previous
           </Button>
-          <span className="text-sm text-muted">
+          <span className="text-muted">
             Page {page} of {data.pages}
           </span>
           <Button variant="secondary" disabled={page >= data.pages} onClick={() => setPage(page + 1)}>

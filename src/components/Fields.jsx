@@ -1,65 +1,86 @@
 import { useId, useState } from "react";
 import { useAdmin, useApi } from "../hooks";
 import ImageField from "./ImageField";
-import { Button, ErrorNote, MoveButton } from "./ui";
+import { Button, ErrorNote, HiddenMark, MoveButton } from "./ui";
 
-export const inputClass = "w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-[15px] focus:border-fire focus:bg-white aria-invalid:border-fire";
+export const inputClass = "min-h-11 w-full rounded-xl border border-box bg-white px-4 py-2 placeholder:text-muted/70 focus:border-violet aria-invalid:border-red";
 
 /** Starting values for a new entry. */
-export const emptyValues = (fields) =>
-  Object.fromEntries(fields.map((f) => [f.name, f.type === "list" ? [] : f.type === "boolean" ? false : (f.default ?? "")]));
+export const emptyValues = (fields) => Object.fromEntries(fields.map((f) => [f.name, f.type === "list" ? [] : f.type === "boolean" ? false : (f.default ?? "")]));
 
-/** Every field of a definition from the API (see mjc-api/src/collections.js). */
-export default function Fields({ fields, values, errors = {}, onChange }) {
+/** Every field of a definition from the API (see mjc-api/src/collections.js). `beside`: labels to the left of the boxes on wide screens. */
+export default function Fields({ fields, values, errors = {}, onChange, beside = false }) {
   return fields
     .filter((f) => !f.showIf || f.showIf.in.includes(values[f.showIf.field]))
     .map((field) => (
       <div key={field.name} className="contents">
-        {field.section && <h2 className="mt-4 border-b border-line pb-2 text-lg font-bold text-navy-900 first:mt-0">{field.section}</h2>}
-        <Field field={field} value={values[field.name]} error={errors[field.name]} rowErrors={field.type === "list" ? errorsIn(errors, field.name) : undefined} onChange={(value) => onChange({ ...values, [field.name]: value })} />
+        {field.section && <h2 className="mt-6 text-lg font-semibold first:mt-0">{field.section}</h2>}
+        <Field
+          field={field}
+          beside={beside}
+          value={values[field.name]}
+          error={errors[field.name]}
+          rowErrors={field.type === "list" ? errorsIn(errors, field.name) : undefined}
+          onChange={(value) => onChange({ ...values, [field.name]: value })}
+        />
       </div>
     ));
 }
 
 /** Errors below one name: errorsIn({ "times.2.t": "…" }, "times") gives { "2.t": "…" }. */
 const errorsIn = (errors, name) =>
-  Object.fromEntries(Object.entries(errors).filter(([key]) => key.startsWith(`${name}.`)).map(([key, message]) => [key.slice(name.length + 1), message]));
+  Object.fromEntries(
+    Object.entries(errors)
+      .filter(([key]) => key.startsWith(`${name}.`))
+      .map(([key, message]) => [key.slice(name.length + 1), message]),
+  );
 
-function Field({ field, value, error, rowErrors, onChange }) {
+function Field({ field, beside, value, error, rowErrors, onChange }) {
   const id = useId();
+  const row = beside ? "max-w-3xl sm:grid sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-x-6" : "";
   const note = (error || field.help) && (
-    <p id={`${id}-note`} className={`mt-1.5 text-sm ${error ? "font-medium text-fire" : "text-muted"}`}>
+    <p id={`${id}-note`} className={`mt-1 text-sm leading-snug ${error ? "font-semibold text-red" : "text-muted"}`}>
       {error || field.help}
     </p>
   );
 
   if (field.type === "boolean") {
     return (
-      <div>
-        <label className="flex items-center gap-2.5 font-semibold text-navy-900">
-          <input type="checkbox" checked={Boolean(value)} onChange={(e) => onChange(e.target.checked)} aria-describedby={note ? `${id}-note` : undefined} className="size-5 accent-fire" />
-          {field.label}
-        </label>
-        {note}
+      <div className={row}>
+        <div className="sm:col-start-2">
+          <label className="flex items-center gap-2.5 font-medium">
+            <input
+              type="checkbox"
+              checked={Boolean(value)}
+              onChange={(e) => onChange(e.target.checked)}
+              aria-describedby={note ? `${id}-note` : undefined}
+              className="size-5 accent-brand"
+            />
+            {field.label}
+          </label>
+          {note}
+        </div>
       </div>
     );
   }
 
   const Label = field.type === "list" ? "p" : "label";
   return (
-    <div>
-      <Label {...(Label === "label" && { htmlFor: id })} className="mb-1.5 block text-sm font-semibold text-navy-900">
+    <div className={row}>
+      <Label {...(Label === "label" && { htmlFor: id })} className={`mb-1 block leading-snug font-medium ${beside ? "sm:mb-0 sm:pt-3" : ""}`}>
         {field.label}
-        {field.required && <span className="text-fire"> *</span>}
+        {field.required && <span className="font-normal text-muted"> (needed)</span>}
       </Label>
-      <Control
-        field={field}
-        value={value}
-        rowErrors={rowErrors}
-        onChange={onChange}
-        inputProps={{ id, "aria-invalid": error ? true : undefined, "aria-describedby": note ? `${id}-note` : undefined }}
-      />
-      {note}
+      <div className="min-w-0">
+        <Control
+          field={field}
+          value={value}
+          rowErrors={rowErrors}
+          onChange={onChange}
+          inputProps={{ id, "aria-invalid": error ? true : undefined, "aria-describedby": note ? `${id}-note` : undefined }}
+        />
+        {note}
+      </div>
     </div>
   );
 }
@@ -113,7 +134,7 @@ function RefSelect({ field, props }) {
       <option value="">{items ? `Choose a ${singular}` : "Loading…"}</option>
       {items?.map((item) => (
         <option key={item._id} value={item._id}>
-          {[item[titleField], item[subtitleField]].filter(Boolean).join(" · ")}
+          {[item[titleField], item[subtitleField]].filter(Boolean).join(", ")}
         </option>
       ))}
     </select>
@@ -132,23 +153,28 @@ function ListControl({ field, rows, errors, onChange }) {
   };
 
   return (
-    <div className="flex flex-col gap-3">
+    <div>
       {rows.map((row, i) => {
         const rowErrors = errorsIn(errors, String(i));
         const name = row[field.titleField] || `New ${field.itemLabel}`;
         return (
-          <div key={i} className={`rounded-xl border ${Object.keys(rowErrors).length ? "border-fire" : "border-line"}`}>
-            <div className="flex items-center gap-1 p-2">
-              <button type="button" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)} className="group flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-1 text-left">
+          <div key={i} className={`border-t last-of-type:border-b ${Object.keys(rowErrors).length ? "border-red" : "border-rule"}`}>
+            <div className="flex items-center gap-1 py-1">
+              <button
+                type="button"
+                aria-expanded={open === i}
+                onClick={() => setOpen(open === i ? null : i)}
+                className="group flex min-w-0 flex-1 items-center gap-3 py-1 text-left"
+              >
                 <span aria-hidden="true" className={`text-muted transition-transform ${open === i ? "rotate-90" : ""}`}>
                   ›
                 </span>
                 <span className="min-w-0">
-                  <b className="block truncate text-navy-900 group-hover:text-fire">{name}</b>
+                  <b className="block truncate font-semibold group-hover:text-brand">{name}</b>
                   <span className="block truncate text-sm text-muted">{row[field.subtitleField]}</span>
                 </span>
-                {Object.keys(rowErrors).length > 0 && <span className="ml-auto text-sm font-medium text-fire">Check this</span>}
-                {row.hidden && <span className="ml-auto rounded-md bg-sand px-2 py-0.5 text-xs font-bold text-muted">Hidden</span>}
+                {Object.keys(rowErrors).length > 0 && <span className="ml-auto text-sm font-semibold text-red">Check this</span>}
+                {row.hidden && <HiddenMark />}
               </button>
               <MoveButton label={`Move ${name} up`} disabled={i === 0} onClick={() => move(i, -1)}>
                 ↑
@@ -158,13 +184,13 @@ function ListControl({ field, rows, errors, onChange }) {
               </MoveButton>
             </div>
             {open === i && (
-              <div className="border-t border-line p-4">
+              <div className="pt-2 pb-5 pl-5">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Fields fields={field.fields} values={row} errors={rowErrors} onChange={(next) => onChange(rows.map((r, k) => (k === i ? next : r)))} />
                 </div>
                 <Button
                   variant="danger"
-                  className="mt-3 -ml-3"
+                  className="mt-3 -ml-2"
                   onClick={() => {
                     onChange(rows.filter((_, k) => k !== i));
                     setOpen(null);
@@ -179,7 +205,7 @@ function ListControl({ field, rows, errors, onChange }) {
       })}
       <Button
         variant="secondary"
-        className="self-start"
+        className="mt-3"
         onClick={() => {
           onChange([...rows, emptyValues(field.fields)]);
           setOpen(rows.length);

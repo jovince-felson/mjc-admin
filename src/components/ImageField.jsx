@@ -31,9 +31,9 @@ export default function ImageField({ value, onChange, inputId }) {
   return (
     <div className="flex flex-wrap items-center gap-4">
       {value ? (
-        <img src={imageSrc(value, schema.siteUrl)} alt="" className="h-24 w-40 rounded-xl border border-line bg-sand object-cover" />
+        <img src={imageSrc(value, schema.siteUrl)} alt="" className="h-24 w-40 rounded-xl bg-page object-cover" />
       ) : (
-        <div className="grid h-24 w-40 place-items-center rounded-xl border border-dashed border-line bg-sand text-xs text-muted">No image</div>
+        <div className="grid h-24 w-40 place-items-center rounded-xl bg-page text-sm text-muted">No photo</div>
       )}
       <div className="flex flex-wrap gap-2">
         <input ref={inputRef} id={inputId} type="file" accept="image/jpeg,image/png,image/webp" onChange={upload} className="sr-only" tabIndex={-1} />
@@ -45,8 +45,8 @@ export default function ImageField({ value, onChange, inputId }) {
             Remove
           </Button>
         )}
-        <p className="w-full text-xs text-muted">JPG, PNG or WebP. Big photos are made smaller by themselves.</p>
-        {error && <p className="w-full text-sm text-fire">{error}</p>}
+        <p className="w-full text-sm text-muted">JPG, PNG or WebP. Big photos are made smaller by themselves.</p>
+        {error && <p className="w-full font-semibold text-red">{error}</p>}
       </div>
     </div>
   );

@@ -5,6 +5,7 @@ import Layout from "./components/Layout";
 import { ErrorNote, Loading, Notice } from "./components/ui";
 import { AdminContext } from "./hooks";
 import AccountPage from "./pages/AccountPage";
+import DashboardPage from "./pages/DashboardPage";
 import ItemPage from "./pages/ItemPage";
 import ListPage from "./pages/ListPage";
 import LoginPage from "./pages/LoginPage";
@@ -67,7 +68,8 @@ export default function App() {
     <AdminContext.Provider value={context}>
       <Routes>
         <Route element={<Layout email={email} newCount={newCount} onLogout={logout} />}>
-          <Route index element={<PrayersPage />} />
+          <Route index element={<DashboardPage />} />
+          <Route path="prayers" element={<PrayersPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="account" element={<AccountPage email={email} />} />
           <Route path="content/:name" element={<ListPage />} />

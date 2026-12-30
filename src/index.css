@@ -1,29 +1,73 @@
 @import "tailwindcss";
+/* Poppins has no Tamil letters; Mukta Malar draws those */
+@import "@fontsource/poppins/latin-400.css";
+@import "@fontsource/poppins/latin-500.css";
+@import "@fontsource/poppins/latin-600.css";
+@import "@fontsource/mukta-malar/tamil-400.css";
+@import "@fontsource/mukta-malar/tamil-600.css";
 
-/* Same colours as the website */
 @theme {
-  --color-navy-950: #031f27;
-  --color-navy-900: #052f3a;
-  --color-navy-600: #0b5566;
-  --color-fire: #b8232b;
-  --color-mint: #a9d4d0;
-  --color-paper: #f8faf9;
-  --color-sand: #ebf2f1;
-  --color-line: #d5e3e2;
-  --color-ink: #0e1f24;
-  --color-muted: #4f6468;
-  --font-sans: Inter, "Noto Sans Tamil", "Nirmala UI", system-ui, sans-serif;
+  --color-ink: #1b1730;
+  --color-muted: #64607a;
+  --color-brand: #40189d;
+  --color-brand-dark: #2d0f73;
+  --color-lilac: #ece6fb;
+  --color-page: #f2f1f6;
+  --color-rule: #e6e3ef;
+  --color-box: #9490a8; /* border of input boxes */
+  --color-red: #c01f3a; /* deleting and errors only */
+  --color-violet: #5b3fe0;
+  --color-blue: #1f7fd4;
+  --color-green: #0b9a64;
+  --color-lime: #5f8f14;
+  --color-orange: #e07a10;
+  --font-sans: "Poppins", "Mukta Malar", "Nirmala UI", system-ui, sans-serif;
+  --shadow-card: 0 4px 18px rgb(64 24 157 / 0.06);
 }
 
 @layer base {
   body {
-    @apply bg-paper text-ink antialiased;
+    @apply bg-page text-[0.9375rem] text-ink;
   }
-  button:not(:disabled) {
+  h1,
+  h2 {
+    text-wrap: balance;
+  }
+  button:not(:disabled),
+  select:not(:disabled) {
     cursor: pointer;
   }
   :focus-visible {
-    outline: 2px solid var(--color-fire);
+    outline: 2px solid var(--color-violet);
     outline-offset: 2px;
+  }
+}
+
+@utility card {
+  border-radius: 1rem;
+  background: white;
+  box-shadow: var(--shadow-card);
+}
+
+/* The open page in the menu: a tab that flows into the page, with a hollow corner above and below it */
+@utility menu-tab {
+  position: relative;
+  background: var(--color-page);
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    width: 1.25rem;
+    height: 1.25rem;
+    pointer-events: none;
+  }
+  &::before {
+    bottom: 100%;
+    background: radial-gradient(circle at 0 0, transparent 1.2rem, var(--color-page) 1.25rem);
+  }
+  &::after {
+    top: 100%;
+    background: radial-gradient(circle at 0 100%, transparent 1.2rem, var(--color-page) 1.25rem);
   }
 }

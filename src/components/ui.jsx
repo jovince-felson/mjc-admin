@@ -1,9 +1,10 @@
-import { Link } from "react-router-dom";
+import { createPortal } from "react-dom";
+import { Link, useOutletContext } from "react-router-dom";
 
 const VARIANTS = {
-  primary: "bg-fire text-white hover:bg-navy-900",
-  secondary: "border border-line bg-white text-navy-900 hover:border-navy-900",
-  danger: "text-fire hover:bg-fire/10",
+  primary: "bg-brand px-5 text-white hover:bg-brand-dark",
+  secondary: "border border-brand bg-white px-5 text-brand hover:bg-lilac",
+  danger: "px-3 text-red hover:bg-red/10",
 };
 
 /** Button, or a link when `to` is given. */
@@ -12,43 +13,57 @@ export function Button({ to, variant = "primary", className = "", ...props }) {
   return (
     <Tag
       {...(to ? { to } : { type: "button" })}
-      className={`inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${VARIANTS[variant]} ${className}`}
+      className={`inline-flex min-h-10 items-center justify-center rounded-full py-1.5 font-medium whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-40 ${VARIANTS[variant]} ${className}`}
       {...props}
     />
   );
 }
 
+/** Puts the title in the bar at the top (see Layout); the help text and the buttons stay on the page. */
 export function PageHeader({ title, help, children }) {
+  const { titleSlot } = useOutletContext();
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 className="text-2xl font-bold text-navy-900">{title}</h1>
-        {help && <p className="mt-1 text-sm text-muted">{help}</p>}
-      </div>
-      {children}
-    </div>
+    <>
+      {titleSlot && createPortal(title, titleSlot)}
+      {(help || children) && (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+          <p className="max-w-[65ch] min-w-0 text-muted">{help}</p>
+          {children}
+        </div>
+      )}
+    </>
   );
 }
 
-export const Card = ({ className = "", ...props }) => <div className={`rounded-2xl border border-line bg-white ${className}`} {...props} />;
+/** Shown in place of a list without entries. */
+export const Empty = ({ children }) => <div className="card px-6 py-8 text-muted">{children}</div>;
 
-export const Loading = () => <p className="p-8 text-muted">Loading…</p>;
+const TONES = { lilac: "bg-lilac text-brand", grey: "bg-page text-muted", solid: "bg-violet text-white" };
+export const Pill = ({ tone = "lilac", children }) => <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${TONES[tone]}`}>{children}</span>;
+
+export const HiddenMark = () => <Pill tone="grey">Hidden</Pill>;
+
+export const Loading = () => <p className="py-8 text-muted">Loading…</p>;
 
 export const ErrorNote = ({ error }) => (
-  <p role="alert" className="rounded-xl border border-fire/30 bg-fire/5 px-4 py-3 text-sm text-fire">
+  <p role="alert" className="max-w-[65ch] font-medium text-red">
     {error.message}
   </p>
 );
 
 export const Notice = ({ notice }) => (
-  <div role="status" className="fixed bottom-6 left-1/2 z-50 w-max max-w-[92vw] -translate-x-1/2">
-    {notice && (
-      <div className={`rounded-xl px-5 py-3 text-sm font-semibold text-white shadow-lg ${notice.isError ? "bg-fire" : "bg-navy-900"}`}>{notice.text}</div>
-    )}
+  <div role="status" className="pointer-events-none fixed inset-x-4 bottom-20 z-50 flex justify-center sm:bottom-6">
+    {notice && <div className={`rounded-xl px-5 py-3 font-medium text-white shadow-lg ${notice.isError ? "bg-red" : "bg-ink"}`}>{notice.text}</div>}
   </div>
 );
 
-/** Square arrow button for changing the order of a list. */
+/** Arrow button for changing the order of a list. */
 export const MoveButton = ({ label, ...props }) => (
-  <button type="button" aria-label={label} className="grid size-9 place-items-center rounded-lg border border-line hover:border-navy-900 disabled:cursor-not-allowed disabled:opacity-30" {...props} />
+  <button
+    type="button"
+    aria-label={label}
+    title={label}
+    className="grid size-9 place-items-center rounded-full text-lg text-brand hover:bg-lilac disabled:cursor-not-allowed disabled:opacity-25"
+    {...props}
+  />
 );

@@ -46,7 +46,11 @@ function ItemForm({ name, collection, item }) {
   return (
     <>
       <PageHeader title={item ? item[collection.titleField] : `New ${collection.singular}`} help={collection.label} />
-      <EditForm fields={[...collection.fields, PUBLISHED]} initial={item ?? { ...emptyValues(collection.fields), ...(collection.groupBy && { [collection.groupBy]: query.get(collection.groupBy) ?? "" }), published: true }} save={save}>
+      <EditForm
+        fields={[...collection.fields, PUBLISHED]}
+        initial={item ?? { ...emptyValues(collection.fields), ...(collection.groupBy && { [collection.groupBy]: query.get(collection.groupBy) ?? "" }), published: true }}
+        save={save}
+      >
         <Button to={`/content/${name}`} variant="secondary">
           Cancel
         </Button>

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { api } from "../api";
 import { imageSrc } from "../components/ImageField";
-import { Button, Card, ErrorNote, Loading, MoveButton, PageHeader } from "../components/ui";
+import { Button, Empty, ErrorNote, HiddenMark, Loading, MoveButton, PageHeader } from "../components/ui";
 import { savedMessage, useAdmin, useApi } from "../hooks";
 
 export default function ListPage() {
@@ -35,20 +35,21 @@ function List({ name, collection }) {
 
   const renderRows = (rows) =>
     rows.length === 0 ? (
-      <Card className="p-10 text-center text-muted">Nothing here yet.</Card>
+      <Empty>No {collection.singular} here yet.</Empty>
     ) : (
-      <Card className="divide-y divide-line">
+      <ol className="card divide-y divide-rule">
         {rows.map((item, i) => (
-          <div key={item._id} className="flex items-center gap-4 p-4">
+          <li key={item._id} className="flex items-center gap-4 px-4 py-2.5 sm:px-5">
+            <span className="w-5 shrink-0 text-right text-muted tabular-nums">{i + 1}</span>
             {collection.imageField && item[collection.imageField] && (
-              <img src={imageSrc(item[collection.imageField], schema.siteUrl)} alt="" className="hidden h-12 w-20 rounded-lg bg-sand object-cover sm:block" />
+              <img src={imageSrc(item[collection.imageField], schema.siteUrl)} alt="" className="hidden h-12 w-20 rounded-lg bg-page object-cover sm:block" />
             )}
-            <Link to={`/content/${name}/${item._id}`} className="group min-w-0 flex-1">
-              <b className="block truncate text-navy-900 group-hover:text-fire">{item[collection.titleField]}</b>
-              <span className="block truncate text-sm text-muted">{item[collection.subtitleField]}</span>
+            <Link to={`/content/${name}/${item._id}`} className="group min-w-0 flex-1 items-baseline gap-6 py-1 md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
+              <b className="block truncate font-medium group-hover:text-brand">{item[collection.titleField] || "(no title)"}</b>
+              <span className="block truncate text-muted">{item[collection.subtitleField]}</span>
             </Link>
-            {!item.published && <span className="rounded-md bg-sand px-2 py-0.5 text-xs font-bold text-muted">Hidden</span>}
-            <div className="flex gap-1">
+            {!item.published && <HiddenMark />}
+            <div className="flex">
               <MoveButton label={`Move ${item[collection.titleField]} up`} disabled={busy || i === 0} onClick={() => swap(item, rows[i - 1])}>
                 ↑
               </MoveButton>
@@ -56,9 +57,9 @@ function List({ name, collection }) {
                 ↓
               </MoveButton>
             </div>
-          </div>
+          </li>
         ))}
-      </Card>
+      </ol>
     );
 
   return (
@@ -83,18 +84,20 @@ function Groups({ field, name, items, singular, renderRows }) {
   if (!groups) return <Loading />;
   if (!groups.length) {
     return (
-      <Card className="p-10 text-center text-muted">
-        <p className="mb-4">First create a {groupSingular}, then add its {singular}s.</p>
+      <Empty>
+        <p className="mb-4">
+          First create a {groupSingular}, then add its {singular}s.
+        </p>
         <Button to={`/content/${field.collection}/new`}>Add {groupSingular}</Button>
-      </Card>
+      </Empty>
     );
   }
   return groups.map((group) => (
-    <section key={group._id} className="mb-8">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-lg font-bold text-navy-900">
+    <section key={group._id} className="mb-10">
+      <div className="mb-2 flex flex-wrap items-end justify-between gap-3">
+        <h2 className="flex items-center gap-3 text-lg font-semibold">
           {group[titleField]}
-          {!group.published && <span className="rounded-md bg-sand px-2 py-0.5 text-xs font-bold text-muted">Hidden</span>}
+          {!group.published && <HiddenMark />}
         </h2>
         <Button to={`/content/${name}/new?${field.name}=${group._id}`} variant="secondary">
           Add {singular}
